@@ -50,8 +50,13 @@ group :development do
   gem "web-console"
 end
 
-group :test do
-  # Use system testing [https://guides.rubyonrails.org/testing.html#system-testing]
-  gem "capybara"
-  gem "selenium-webdriver"
+group :development, :test do
+  # RSpec for testing
+  gem 'rspec-rails', '~> 6.0'
+
+  # Factory Bot for test data (optional)
+  gem "factory_bot_rails"
+
+  # Faker for generating fake data (optional)
+  gem "faker"
 end

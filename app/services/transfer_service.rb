@@ -12,21 +12,21 @@ class TransferService
   end
 
   def call
-    # 1. Idempotency check
     existing = find_existing_transfer
-    return success_response(existing) if existing
+    return success_response(existing, 200) if existing
 
-    # 2. Validate input and wallets
     validation_error = validate
     return error_response(validation_error, 422) if validation_error
 
-    # 3. Perform transfer atomically
     perform_transfer
 
     success_response(@transfer)
-  rescue ActiveRecord::RecordInvalid, ActiveRecord::RecordNotFound => e
+  rescue ActiveRecord::RecordNotFound => e
     error_response(e.message, 422)
+  rescue ActiveRecord::RecordInvalid => e
+    error_response(e.record.errors.full_messages.join(", "), 422)
   rescue StandardError => e
+    # Log unexpected errors here in real app
     error_response("Internal server error", 500)
   end
 
@@ -61,16 +61,9 @@ class TransferService
     amount = params[:amount].to_d
 
     Wallet.transaction do
-      # Lock wallets in consistent order to avoid deadlocks
       wallets = [@from_wallet, @to_wallet].sort_by(&:id)
       wallets.each(&:lock!)
 
-      # Re-check balance after acquiring locks
-      if @from_wallet.balance < amount
-        raise ActiveRecord::RecordInvalid, "Insufficient balance"
-      end
-
-      # Create pending transfer record
       @transfer = Transfer.create!(
         from_wallet: @from_wallet,
         to_wallet: @to_wallet,
@@ -79,22 +72,20 @@ class TransferService
         status: :pending
       )
 
-      # Update balances
       @from_wallet.update!(balance: @from_wallet.balance - amount)
       @to_wallet.update!(balance: @to_wallet.balance + amount)
 
-      # Mark transfer as completed
       @transfer.update!(status: :completed)
     end
   rescue => e
-    # If transfer was created but something failed later, mark as failed
     @transfer&.update(status: :failed) if @transfer&.persisted?
     raise e
   end
 
-  def success_response(transfer)
+  def success_response(transfer, status=201)
     @transfer = transfer
     @success = true
+    @http_status = status
     self
   end
 
