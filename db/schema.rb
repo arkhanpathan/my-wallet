@@ -12,13 +12,23 @@
 
 ActiveRecord::Schema[7.2].define(version: 2026_03_03_054250) do
   create_table "transfers", force: :cascade do |t|
+    t.integer "from_wallet_id", null: false
+    t.integer "to_wallet_id", null: false
+    t.decimal "amount", precision: 10, scale: 2, null: false
+    t.string "idempotency_key", null: false
+    t.integer "status", default: 0, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["from_wallet_id"], name: "index_transfers_on_from_wallet_id"
+    t.index ["to_wallet_id"], name: "index_transfers_on_to_wallet_id"
+  end
+
+  create_table "wallets", force: :cascade do |t|
+    t.decimal "balance", precision: 10, scale: 2, default: "0.0", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
   end
 
-  create_table "wallets", force: :cascade do |t|
-    t.decimal "balance", precision: 12, scale: 2, default: "0.0", null: false
-    t.datetime "created_at", null: false
-    t.datetime "updated_at", null: false
-  end
+  add_foreign_key "transfers", "wallets", column: "from_wallet_id"
+  add_foreign_key "transfers", "wallets", column: "to_wallet_id"
 end
