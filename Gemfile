@@ -52,7 +52,7 @@ end
 
 group :development, :test do
   # RSpec for testing
-  gem 'rspec-rails', '~> 6.0'
+  gem 'rspec-rails', '~> 8.0'
 
   # Factory Bot for test data (optional)
   gem "factory_bot_rails"
